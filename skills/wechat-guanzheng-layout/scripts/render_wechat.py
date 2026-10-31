@@ -5,7 +5,7 @@ import argparse
 import html
 import re
 from pathlib import Path
-from urllib.parse import urldefrag
+from urllib.parse import urldefrag, urljoin
 
 
 FONT = "-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif"
@@ -19,8 +19,10 @@ def leaf(text: str, style: str = "") -> str:
 
 
 class Inline:
-    def __init__(self):
+    def __init__(self, image_base_url: str | None = None, omit_images: bool = False):
         self.references: list[str] = []
+        self.image_base_url = image_base_url
+        self.omit_images = omit_images
 
     def render(self, text: str) -> str:
         tokens: list[str] = []
@@ -31,6 +33,10 @@ class Inline:
 
         def image_repl(match):
             alt, src = match.group(1), match.group(2)
+            if self.omit_images:
+                return ""
+            if self.image_base_url and not re.match(r"^(?:https?:|data:)", src, re.I):
+                src = urljoin(self.image_base_url.rstrip("/") + "/", src.lstrip("./"))
             image = f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(alt, quote=True)}" style="max-width:100%;height:auto;display:block;margin:22px auto 8px;"/>'
             if alt:
                 image += f'<p style="margin:0 0 20px;text-align:center;color:{MUTED};font-size:13px;line-height:1.6;">{leaf(alt)}</p>'
@@ -113,9 +119,9 @@ def parse(path: Path):
     return title, blocks
 
 
-def render(source: Path, signature: str | None, source_url: str | None) -> tuple[str, str]:
+def render(source: Path, signature: str | None, source_url: str | None, image_base_url: str | None = None, omit_images: bool = False) -> tuple[str, str]:
     title, blocks = parse(source)
-    inline = Inline()
+    inline = Inline(image_base_url, omit_images)
     headings = [text for kind, text in blocks if kind == "h2"]
     out = [f'<section style="max-width:677px;margin:0 auto;padding:12px 8px 28px;color:{BODY};font-family:{FONT};font-size:16px;line-height:1.9;">']
     if source_url:
@@ -186,9 +192,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--source-url")
+    parser.add_argument("--image-base-url")
+    parser.add_argument("--omit-images", action="store_true")
     parser.add_argument("--signature")
     args = parser.parse_args()
-    title, clean_html = render(args.source, args.signature, args.source_url)
+    title, clean_html = render(args.source, args.signature, args.source_url, args.image_base_url, args.omit_images)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(clean_html, encoding="utf-8")
     if args.preview:

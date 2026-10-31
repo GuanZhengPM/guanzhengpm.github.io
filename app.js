@@ -31,6 +31,7 @@ async function loadPosts() { const response = await fetch(POSTS_URL, { cache: "n
 function renderHome(posts) { const root = $("#post-list"); if (!root) return; if (!posts.length) { root.innerHTML = errorMarkup(t().empty); return; } root.innerHTML = posts.map((post) => { const entry = translation(post); return `<article class="post-row"><p class="post-meta num">${metaMarkup(post)}</p><h2><a href="${postHref(post)}">${postTitleMarkup(entry.title)}</a></h2>${sectionListMarkup(post)}</article>`; }).join(""); }
 
 function renderInline(text) { let rendered = escapeHtml(text.trim()).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>"); return rendered.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>'); }
+function renderImage(alt, src) { const caption = alt ? `<figcaption>${escapeHtml(alt)}</figcaption>` : ""; return `<figure class="post-figure"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy">${caption}</figure>`; }
 function markdownToHtml(markdown) {
   const lines = markdown.replaceAll("\r", "").split("\n"), html = [], headings = [];
   let paragraph = [], listItems = [], listType = null, quote = [], inCode = false, codeLines = [], headingCount = 0;
@@ -43,6 +44,8 @@ function markdownToHtml(markdown) {
     if (line.startsWith("```")) { if (inCode) { html.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`); codeLines = []; inCode = false; } else { flush(); inCode = true; } continue; }
     if (inCode) { codeLines.push(rawLine); continue; }
     if (!line) { flush(); continue; }
+    const image = /^!\[([^\]]*)\]\(([^\s)]+)\)$/.exec(line);
+    if (image) { flush(); html.push(renderImage(image[1], image[2])); continue; }
     const heading = /^(#{2,3})\s+(.+)$/.exec(line);
     if (heading) { flush(); const level = heading[1].length, text = heading[2], id = `section-${++headingCount}`; headings.push({ id, text, level }); html.push(`<h${level} id="${id}">${renderInline(text)}</h${level}>`); continue; }
     if (line === "---") { flush(); html.push("<hr>"); continue; }

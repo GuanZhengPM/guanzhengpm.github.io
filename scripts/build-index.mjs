@@ -28,7 +28,7 @@ function prose(markdown) {
   for (const rawLine of markdown.replaceAll("\r", "").split("\n")) {
     const line = rawLine.trim();
     if (line.startsWith("```")) { inCode = !inCode; continue; }
-    if (!line || line === "---" || /^#{1,6}\s+/.test(line)) continue;
+    if (!line || line === "---" || /^#{1,6}\s+/.test(line) || /^!\[[^\]]*\]\([^)]+\)$/.test(line)) continue;
     chunks.push(line.replace(/^[-*]\s+/, "").replace(/^\d+\.\s+/, "").replace(/^>\s?/, ""));
   }
   return chunks.join(" ").replace(/\[([^\]]+)\]\(https?:\/\/[^\s)]+\)/g, "$1").replace(/[`*]/g, "");

@@ -1,5 +1,59 @@
 [
   {
+    "id": "2026-10",
+    "date": "2026-10-31",
+    "languages": {
+      "zh": {
+        "file": "posts/2026-10-keyasrbench.md",
+        "title": "2026M10——看见被平均掉的ASR错误",
+        "words": 3841,
+        "minutes": 12,
+        "sections": [
+          {
+            "id": "section-1",
+            "label": "1.【个位数】Bench上的ASR已经很好了，产品里的纠错一点没少"
+          },
+          {
+            "id": "section-2",
+            "label": "2.【错一个字】Claude Code变成Cloud Code，错的是整个词"
+          },
+          {
+            "id": "section-3",
+            "label": "3.【换个问法】只数关键词，会看到什么"
+          },
+          {
+            "id": "section-4",
+            "label": "4.【下一步】除了Bench，也想把模型和推理做一做"
+          }
+        ]
+      },
+      "en": {
+        "file": "posts/2026-10-keyasrbench.en.md",
+        "title": "2026M10 — Seeing the ASR Errors Hidden by the Average",
+        "words": 1876,
+        "minutes": 9,
+        "sections": [
+          {
+            "id": "section-1",
+            "label": "1. [Single Digits] ASR Looks Excellent on Benchmarks, but Products Still Need Just as Much Correction"
+          },
+          {
+            "id": "section-2",
+            "label": "2. [One Wrong Word] When Claude Code Becomes Cloud Code, the Whole Term Is Wrong"
+          },
+          {
+            "id": "section-3",
+            "label": "3. [A Different Question] What Do We See If We Count Only Keywords?"
+          },
+          {
+            "id": "section-4",
+            "label": "4. [Next Steps] Beyond the Benchmark, I Also Want to Work on the Model and Inference"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "2026-09",
     "date": "2026-09-28",
     "languages": {

@@ -615,6 +615,24 @@ html[data-lang="en"] .article-content p { text-align: left; }
 
 .article-content a:hover { text-decoration-color: var(--accent); }
 
+.post-figure { margin: 2rem 0 2.25rem; }
+
+.post-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.post-figure figcaption {
+  margin-top: .7rem;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
 .load-error { color: var(--muted); }
 
 @media (max-width: 700px) {
