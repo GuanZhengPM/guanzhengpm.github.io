@@ -71,5 +71,3 @@ Another direction is faster local inference. Voice input and in-car applications
 ASR benchmark scores already look excellent, while products still perform extensive correction. These facts may not be contradictory. We have been using a fairly uniform ruler to measure a problem whose errors are not uniformly distributed. A different ruler may reveal things we could not see before.
 
 The technical report is being prepared and will be published soon through public channels including arXiv and GitHub.
-
-guanzhengpm.github.io
