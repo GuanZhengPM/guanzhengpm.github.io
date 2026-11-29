@@ -1,5 +1,59 @@
 [
   {
+    "id": "2026-11",
+    "date": "2026-11-30",
+    "languages": {
+      "zh": {
+        "file": "posts/2026-11-application-layer-startups.md",
+        "title": "2026M11——我对应用层创业既悲观又乐观",
+        "words": 3534,
+        "minutes": 11,
+        "sections": [
+          {
+            "id": "section-1",
+            "label": "聊聊大厂"
+          },
+          {
+            "id": "section-2",
+            "label": "聊聊初创"
+          },
+          {
+            "id": "section-3",
+            "label": "聊聊成功"
+          },
+          {
+            "id": "section-4",
+            "label": "我们怎么做？"
+          }
+        ]
+      },
+      "en": {
+        "file": "posts/2026-11-application-layer-startups.en.md",
+        "title": "2026M11 — Why I Am Both Pessimistic and Optimistic About Application-Layer Startups",
+        "words": 2050,
+        "minutes": 10,
+        "sections": [
+          {
+            "id": "section-1",
+            "label": "On Big Tech"
+          },
+          {
+            "id": "section-2",
+            "label": "On Startups"
+          },
+          {
+            "id": "section-3",
+            "label": "On Success"
+          },
+          {
+            "id": "section-4",
+            "label": "What Should We Do?"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "2026-10",
     "date": "2026-10-31",
     "languages": {
