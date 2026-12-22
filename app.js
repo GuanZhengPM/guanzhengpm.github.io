@@ -5,8 +5,8 @@ const $ = (selector, parent = document) => parent.querySelector(selector);
 const SUN_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"></path></svg>`;
 const MOON_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
 const UI = {
-  zh: { lang: "zh-CN", wordmark: "Guanzheng Blog", back: "返回 Blog 列表", nav: "主导航", skip: "跳到正文", posts: "文章", sections: "章节", toc: "目录", download: "下载双语 .md", reading: (n) => `${new Intl.NumberFormat("zh-CN").format(n)} 字`, minutes: (n) => `约 ${n} 分钟`, themeLight: "切换至浅色模式", themeDark: "切换至深色模式", language: "Switch to English", loading: "正在读取文章…", failed: "加载失败", retry: "请刷新页面后重试。", empty: "还没有文章。", indexError: "文章索引加载失败。", postError: "文章正文加载失败。", missing: "找不到这篇文章。", description: "Guanzheng 的月度笔记：关于 AI、产品、职业与学习中的判断。" },
-  en: { lang: "en", wordmark: "Guanzheng Blog", back: "Back to all posts", nav: "Main navigation", skip: "Skip to content", posts: "Posts", sections: "Sections", toc: "Contents", download: "Download bilingual .md", reading: (n) => `${new Intl.NumberFormat("en-US").format(n)} words`, minutes: (n) => `${n} min read`, themeLight: "Switch to light mode", themeDark: "Switch to dark mode", language: "切换至中文", loading: "Loading article…", failed: "Failed to load", retry: "Please refresh and try again.", empty: "No posts yet.", indexError: "Could not load the post index.", postError: "Could not load the article.", missing: "This article could not be found.", description: "Guanzheng's monthly notes on AI, products, careers, learning, and judgment." },
+  zh: { lang: "zh-CN", wordmark: "Guanzheng Blog", home: "个人主页", back: "返回 Blog 列表", nav: "主导航", skip: "跳到正文", posts: "文章", sections: "章节", toc: "目录", pager: "上下篇", prevPost: "上一篇", nextPost: "下一篇", zoomHint: "点击放大查看", close: "关闭", download: "下载双语 .md", reading: (n) => `${new Intl.NumberFormat("zh-CN").format(n)} 字`, minutes: (n) => `约 ${n} 分钟`, themeLight: "切换至浅色模式", themeDark: "切换至深色模式", language: "Switch to English", loading: "正在读取文章…", failed: "加载失败", retry: "请刷新页面后重试。", empty: "还没有文章。", indexError: "文章索引加载失败。", postError: "文章正文加载失败。", missing: "找不到这篇文章。", description: "Guanzheng 的月度笔记：关于 AI、产品、职业与学习中的判断。" },
+  en: { lang: "en", wordmark: "Guanzheng Blog", home: "Home", back: "Back to all posts", nav: "Main navigation", skip: "Skip to content", posts: "Posts", sections: "Sections", toc: "Contents", pager: "Adjacent posts", prevPost: "Newer", nextPost: "Older", zoomHint: "Click to zoom", close: "Close", download: "Download bilingual .md", reading: (n) => `${new Intl.NumberFormat("en-US").format(n)} words`, minutes: (n) => `${n} min read`, themeLight: "Switch to light mode", themeDark: "Switch to dark mode", language: "切换至中文", loading: "Loading article…", failed: "Failed to load", retry: "Please refresh and try again.", empty: "No posts yet.", indexError: "Could not load the post index.", postError: "Could not load the article.", missing: "This article could not be found.", description: "Guanzheng's monthly notes on AI, products, careers, learning, and judgment." },
 };
 
 function getLocale() {
@@ -31,7 +31,7 @@ async function loadPosts() { const response = await fetch(POSTS_URL, { cache: "n
 function renderHome(posts) { const root = $("#post-list"); if (!root) return; if (!posts.length) { root.innerHTML = errorMarkup(t().empty); return; } root.innerHTML = posts.map((post) => { const entry = translation(post); return `<article class="post-row"><p class="post-meta num">${metaMarkup(post)}</p><h2><a href="${postHref(post)}">${postTitleMarkup(entry.title)}</a></h2>${sectionListMarkup(post)}</article>`; }).join(""); }
 
 function renderInline(text) { let rendered = escapeHtml(text.trim()).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>"); return rendered.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>'); }
-function renderImage(alt, src) { const caption = alt ? `<figcaption>${escapeHtml(alt)}</figcaption>` : ""; return `<figure class="post-figure"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy">${caption}</figure>`; }
+function renderImage(alt, src) { const caption = alt ? `<figcaption>${escapeHtml(alt)}</figcaption>` : ""; return `<figure class="post-figure"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" title="${escapeHtml(t().zoomHint)}">${caption}</figure>`; }
 function markdownToHtml(markdown) {
   const lines = markdown.replaceAll("\r", "").split("\n"), html = [], headings = [];
   let paragraph = [], listItems = [], listType = null, quote = [], inCode = false, codeLines = [], headingCount = 0;
@@ -65,6 +65,36 @@ function setupTocScrollSpy(links) { const targets = links.map((link) => document
 function setupArticleToc(headings) { const wrap = $("#article-toc-wrap"), root = $("#article-toc"); if (!wrap || !root) return null; const items = headings.filter((h) => h.level === 2); if (!items.length) { wrap.hidden = true; return null; } root.innerHTML = items.map((heading, i) => { const { num, label } = sectionLabel(heading.text); return `<a href="#${encodeURIComponent(heading.id)}" title="${escapeHtml(heading.text)}"><b class="num">${String(num ?? i + 1).padStart(2, "0")}</b>${escapeHtml(label)}</a>`; }).join(""); const links = [...root.querySelectorAll("a")], wide = matchMedia("(min-width: 1080px)"), sync = () => { wrap.open = wide.matches; }; sync(); wide.addEventListener("change", sync); return setupTocScrollSpy(links); }
 function setupScrollEffects(updateToc) { const bar = $("[data-reading-progress]"); if (!bar && !updateToc) return; const update = () => { const root = document.documentElement, max = root.scrollHeight - root.clientHeight; if (bar) bar.style.transform = `scaleX(${(max > 0 ? Math.min(1, Math.max(0, root.scrollTop / max)) : 0).toFixed(4)})`; updateToc?.(); }; addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); update(); }
 
+function cleanPagerTitle(title) { return String(title ?? "").replace(/^\d{4}M\d{1,2}(?:·加更|\s*Bonus Edition)?\s*(?:——|—)\s*/, ""); }
+function renderPager(posts, post) {
+  const pager = $("#article-pager"); if (!pager) return;
+  const idx = posts.findIndex((item) => item.id === post.id); if (idx < 0) return;
+  const newer = idx > 0 ? posts[idx - 1] : null;
+  const older = idx < posts.length - 1 ? posts[idx + 1] : null;
+  if (!newer && !older) { pager.hidden = true; return; }
+  const items = [];
+  if (newer) items.push(`<a class="article-pager__link article-pager__link--prev" href="${postHref(newer)}"><span class="article-pager__label">← ${escapeHtml(t().prevPost)}</span><span class="article-pager__title">${escapeHtml(cleanPagerTitle(translation(newer).title))}</span></a>`);
+  if (older) items.push(`<a class="article-pager__link article-pager__link--next" href="${postHref(older)}"><span class="article-pager__label">${escapeHtml(t().nextPost)} →</span><span class="article-pager__title">${escapeHtml(cleanPagerTitle(translation(older).title))}</span></a>`);
+  pager.innerHTML = items.join(""); pager.hidden = false;
+}
+function setupLightbox(root) {
+  const imgs = root?.querySelectorAll(".post-figure img") ?? []; if (!imgs.length) return;
+  let dialog = $(".lightbox");
+  if (!dialog) {
+    dialog = document.createElement("dialog"); dialog.className = "lightbox"; dialog.setAttribute("aria-label", t().close);
+    dialog.innerHTML = `<div class="lightbox__body"><img class="lightbox__img" alt="" /><p class="lightbox__caption" hidden></p></div>`;
+    dialog.addEventListener("click", () => dialog.close());
+    document.body.appendChild(dialog);
+  }
+  const big = $(".lightbox__img", dialog), cap = $(".lightbox__caption", dialog);
+  imgs.forEach((img) => {
+    img.tabIndex = 0; img.setAttribute("role", "button");
+    const open = () => { big.src = img.currentSrc || img.src; big.alt = img.alt; cap.textContent = img.alt; cap.hidden = !img.alt; dialog.showModal(); };
+    img.addEventListener("click", open);
+    img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  });
+}
+
 async function renderPost(posts) {
   const article = $("#article"); if (!article) return;
   const id = new URLSearchParams(location.search).get("id"), post = id ? posts.find((item) => item.id === id) : posts[0];
@@ -74,11 +104,12 @@ async function renderPost(posts) {
   try {
     const pairs = await Promise.all(LOCALES.map(async (language) => { const response = await fetch(`./${translation(post, language).file}`, { cache: "no-store" }); if (!response.ok) throw new Error(); return [language, await response.text()]; }));
     const markdown = Object.fromEntries(pairs), rendered = markdownToHtml(markdown[locale]); content.innerHTML = rendered.html;
+    setupLightbox(content); renderPager(posts, post);
     setupScrollEffects(setupArticleToc(rendered.headings)); setupMarkdownDownload(post, markdown); article.setAttribute("aria-busy", "false"); requestAnimationFrame(() => scrollToHash({ instant: true }));
   } catch { content.innerHTML = errorMarkup(t().postError); article.setAttribute("aria-busy", "false"); }
 }
 
-function applyLocale() { const copy = t(); document.documentElement.lang = copy.lang; document.documentElement.dataset.lang = locale; $("meta[name=description]")?.setAttribute("content", copy.description); document.querySelectorAll("[data-i18n]").forEach((node) => { if (typeof copy[node.dataset.i18n] === "string") node.textContent = copy[node.dataset.i18n]; }); document.querySelectorAll("[data-i18n-aria]").forEach((node) => { if (typeof copy[node.dataset.i18nAria] === "string") node.setAttribute("aria-label", copy[node.dataset.i18nAria]); }); const back = $(".wordmark--back"); if (back && locale === "en") back.href = "./index.html?lang=en"; const toggle = $("[data-language-toggle]"); if (toggle) { toggle.textContent = locale === "zh" ? "EN" : "中"; toggle.setAttribute("aria-label", copy.language); toggle.lang = locale === "zh" ? "en" : "zh-CN"; } }
+function applyLocale() { const copy = t(); document.documentElement.lang = copy.lang; document.documentElement.dataset.lang = locale; $("meta[name=description]")?.setAttribute("content", copy.description); document.querySelectorAll("[data-i18n]").forEach((node) => { if (typeof copy[node.dataset.i18n] === "string") node.textContent = copy[node.dataset.i18n]; }); document.querySelectorAll("[data-i18n-aria]").forEach((node) => { if (typeof copy[node.dataset.i18nAria] === "string") node.setAttribute("aria-label", copy[node.dataset.i18nAria]); }); const back = $(".wordmark--back"); if (back && locale === "en") back.href = "./index.html?lang=en"; const home = $("[data-home-link]"); if (home) home.href = locale === "en" ? "./home/?lang=en" : "./home/?lang=zh"; const toggle = $("[data-language-toggle]"); if (toggle) { toggle.textContent = locale === "zh" ? "EN" : "中"; toggle.setAttribute("aria-label", copy.language); toggle.lang = locale === "zh" ? "en" : "zh-CN"; } }
 function setupLanguage() { applyLocale(); $("[data-language-toggle]")?.addEventListener("click", () => { const next = locale === "zh" ? "en" : "zh", url = new URL(location.href); if (next === "en") url.searchParams.set("lang", "en"); else url.searchParams.delete("lang"); try { localStorage.setItem("guanzheng-language", next); } catch {} location.href = url.href; }); }
 function setupTheme() { const toggle = $("[data-theme-toggle]"); const apply = (theme) => { document.documentElement.dataset.theme = theme; $("meta[name=theme-color]")?.setAttribute("content", theme === "dark" ? "#161814" : "#f9f5ed"); if (!toggle) return; const dark = theme === "dark"; toggle.innerHTML = dark ? MOON_ICON : SUN_ICON; toggle.setAttribute("aria-pressed", String(dark)); toggle.setAttribute("aria-label", dark ? t().themeLight : t().themeDark); }; apply(document.documentElement.dataset.theme === "dark" ? "dark" : "light"); toggle?.addEventListener("click", () => { const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; apply(next); try { localStorage.setItem("guanzheng-theme", next); } catch {} }); }
 async function boot() { setupLanguage(); setupTheme(); addEventListener("hashchange", scrollToHash); document.querySelectorAll("[data-current-year]").forEach((node) => { node.textContent = new Date().getFullYear(); }); try { const posts = await loadPosts(); renderHome(posts); await renderPost(posts); } catch { if ($("#post-list")) $("#post-list").innerHTML = errorMarkup(t().indexError); if ($("#post-content")) $("#post-content").innerHTML = errorMarkup(t().indexError); if ($("#article-title")) $("#article-title").textContent = t().failed; $("#article-toc-wrap")?.setAttribute("hidden", ""); $("#article-actions")?.setAttribute("hidden", ""); $("#article")?.setAttribute("aria-busy", "false"); } }
