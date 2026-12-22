@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>V Sir</title>
+<script>
+  (() => {                                   // pick theme before first paint: saved choice, else system setting
+    let t = null;
+    try { t = localStorage.getItem('vsir-theme'); } catch (e) {}
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q) t = q;
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    let l = null;                            // language: ?lang= > saved choice > browser language
+    try { l = localStorage.getItem('vsir-lang'); } catch (e) {}
+    const ql = new URLSearchParams(location.search).get('lang');
+    if (ql === 'zh' || ql === 'en') l = ql;
+    if (!l) l = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+    document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
+  })();
+</script>
+<style>
+:root {
+  --bg: #f6f4ef;
+  --card: #ffffff;
+  --ink: #1c1b19;
+  --body: #4b473f;
+  --muted: #8d887f;
+  --faint: #c4bfb5;
+  --line: rgba(28, 27, 25, .1);
+  --accent: #b4531f;
+  --shadow: rgba(28, 27, 25, .4);
+  --serif: "Baskerville", "Iowan Old Style", "Songti SC", "STSong", Georgia, serif;
+  --zh: "Songti SC", "STSong", "Noto Serif SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+:root[data-theme="dark"] {
+  --bg: #141412;
+  --card: #1e1d1a;
+  --ink: #ece8df;
+  --body: #c2bcb0;
+  --muted: #8a857b;
+  --faint: #4a4741;
+  --line: rgba(236, 232, 223, .1);
+  --accent: #e2804c;
+  --shadow: rgba(0, 0, 0, .7);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--body); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; transition: background-color .5s ease, color .5s ease; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+ul { list-style: none; }
+
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; touch-action: none; }
+
+/* ---------- chrome ---------- */
+.top { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 26px 4vw; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.logo { font: italic 20px var(--serif); color: var(--ink); letter-spacing: .01em; transition: color .5s; }
+.mode { position: relative; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink); display: grid; place-items: center; transition: border-color .2s, transform .4s var(--ease); }
+.mode:hover { border-color: var(--ink); }
+.tools { display: flex; align-items: center; gap: 10px; }
+.lang { height: 34px; min-width: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font: 500 11.5px var(--mono); letter-spacing: .06em; transition: border-color .2s; }
+.lang:hover { border-color: var(--ink); }
+html[lang="en"] .ttl.zh { font-family: var(--serif); font-weight: 500; letter-spacing: .01em; }
+.mode:active { transform: rotate(40deg) scale(.94); }
+.mode svg { position: absolute; transition: opacity .35s, transform .5s var(--ease); }
+.mode .moon { opacity: 0; transform: rotate(-60deg) scale(.6); }
+[data-theme="dark"] .mode .sun { opacity: 0; transform: rotate(60deg) scale(.6); }
+[data-theme="dark"] .mode .moon { opacity: 1; transform: none; }
+
+.rail { position: fixed; right: 4vw; top: 50%; z-index: 5; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rail button { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.rail .lb { font: 11px var(--mono); color: var(--muted); opacity: 0; transform: translateX(6px); transition: opacity .25s, transform .3s var(--ease), color .2s; white-space: nowrap; }
+.rail .tk { width: 14px; height: 1.5px; border-radius: 2px; background: var(--faint); transition: width .35s var(--ease), background .25s; }
+.rail:hover .lb { opacity: 1; transform: none; }
+.rail button.on .tk { width: 28px; background: var(--ink); }
+.rail button.on .lb { color: var(--ink); opacity: 1; transform: none; }
+.rail button:hover .lb { color: var(--ink); }
+
+.count { position: fixed; left: 4vw; bottom: 28px; z-index: 5; font: 11.5px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.count b { font-weight: 500; color: var(--ink); }
+.cue { position: fixed; left: 50%; bottom: 26px; z-index: 5; width: 1px; height: 46px; background: linear-gradient(var(--line), transparent); overflow: hidden; transition: opacity .4s; }
+.cue::after { content: ""; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: var(--ink); animation: cue 2.2s var(--ease) infinite; }
+@keyframes cue { to { top: 110%; } }
+.cue.gone { opacity: 0; }
+
+/* ---------- chapter text ---------- */
+.chap { position: fixed; z-index: 2; left: 8vw; top: 50%; transform: translateY(-50%); width: min(400px, 34vw); pointer-events: none; }
+.chap .ln { opacity: 0; transform: translateY(16px); transition: opacity .5s var(--ease), transform .7s var(--ease); transition-delay: 0s; }
+.chap.on .ln { opacity: 1; transform: none; transition-delay: calc(var(--d, 0) * 70ms + 120ms); }
+.chap.on a, .chap.on button { pointer-events: auto; }
+
+.kick { font: 11.5px var(--mono); letter-spacing: .14em; color: var(--muted); }
+.ttl { margin-top: 18px; font: 500 60px/1.05 var(--serif); color: var(--ink); letter-spacing: .01em; }
+.ttl.zh { font-family: var(--zh); font-weight: 600; letter-spacing: .04em; }
+.meta { margin-top: 14px; font: 12.5px var(--mono); color: var(--muted); }
+.kws { margin-top: 38px; display: grid; gap: 4px; }
+.kws li { position: relative; padding-left: 18px; font-size: 21px; line-height: 1.6; color: var(--ink); transition: color .35s; }
+.kws li::before { content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 1.5px; background: var(--accent); }
+.kws.switch li { color: var(--faint); }
+.kws.switch li::before { background: var(--faint); transition: background .35s, width .35s var(--ease); }
+.kws.switch li.cur { color: var(--ink); }
+.kws.switch li.cur::before { background: var(--accent); width: 11px; }
+
+.hero { left: 50%; top: auto; bottom: 15vh; transform: translateX(-50%); width: auto; text-align: center; }
+.hero p { font-size: 15px; line-height: 1.9; color: var(--body); }
+.hero p + p { color: var(--muted); }
+
+.repos { margin-top: 32px; }
+.repos a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font: 13.5px var(--mono); color: var(--ink); transition: color .2s, padding .3s var(--ease); }
+.repos a:first-child { border-top: 1px solid var(--line); }
+.repos a span { font-family: var(--sans); font-size: 12px; color: var(--muted); }
+.repos a:hover, .repos a.hot { color: var(--accent); padding-left: 4px; }
+
+.meta.link { display: inline-block; transition: color .2s; }
+.meta.link:hover { color: var(--accent); }
+.items { margin-top: 30px; border-top: 1px solid var(--line); }
+.items a { display: block; padding: 11px 0; border-bottom: 1px solid var(--line); transition: padding .3s var(--ease); }
+.items b { display: block; font-weight: 500; font-size: 14.5px; line-height: 1.45; color: var(--ink); transition: color .2s; }
+.items span { display: block; margin-top: 4px; font: 11.5px var(--mono); color: var(--muted); }
+.items a:hover, .items a.hot { padding-left: 4px; }
+.items a:hover b, .items a.hot b { color: var(--accent); }
+
+.contact { margin-top: 36px; display: grid; gap: 18px; }
+.contact .k { font: 11px var(--mono); letter-spacing: .14em; color: var(--muted); }
+.contact .v { display: inline-block; margin-top: 4px; font-size: 18px; color: var(--ink); border-bottom: 1px solid transparent; transition: color .2s, border-color .2s; text-align: left; }
+.contact .v:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ---------- JD card (TTC chapter) ---------- */
+.jd { position: fixed; z-index: 2; padding: 18px 18px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 22px 44px -28px var(--shadow); opacity: 0; transform: translateY(12px); transition: opacity .5s var(--ease), transform .7s var(--ease), background-color .5s; pointer-events: none; }
+.jd.on { opacity: 1; transform: none; transition-delay: .35s; }
+.jd-k { font: 10.5px var(--mono); letter-spacing: .16em; color: var(--muted); }
+.jd-t { margin-top: 6px; font-size: 16px; font-weight: 500; color: var(--ink); }
+.jd-r { margin-top: 12px; border-top: 1px solid var(--line); }
+.jd-r li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--faint); transition: color .3s; }
+.jd-r li:last-child { border-bottom: 0; }
+.jd-r li::before { content: ""; flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; box-sizing: border-box; transition: all .3s; }
+.jd-r li.act { color: var(--ink); }
+.jd-r li.act::before { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent); }
+.jd-r li.ok { color: var(--ink); }
+.jd-r li.ok::before { border-color: var(--ink); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.2 6.2l1.8 1.8 3.8-3.8' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat; }
+
+[data-theme="dark"] .jd-r li.ok::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.2 6.2l1.8 1.8 3.8-3.8' fill='none' stroke='%23141412' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+.toast { position: fixed; left: 50%; bottom: 32px; z-index: 9; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13px; transform: translate(-50%, 16px); opacity: 0; transition: all .35s var(--ease); pointer-events: none; }
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
+html.qa *, html.qa *::before, html.qa *::after { transition: none !important; }
+
+@media (max-width: 760px) {
+  .top { padding: 20px 6vw; }
+  .rail { right: 3vw; }
+  .rail .lb { display: none; }
+  .chap { left: 7vw; right: 7vw; width: auto; top: 13vh; transform: none; }
+  .hero { left: 7vw; right: 7vw; top: auto; bottom: 18vh; transform: none; }
+  .ttl { font-size: 44px; margin-top: 12px; }
+  .kws { margin-top: 20px; }
+  .kws li { font-size: 17px; }
+  .repos { margin-top: 18px; }
+  .repos a span { display: none; }
+  .repos a { padding: 7px 0; font-size: 12.5px; }
+  .items { margin-top: 16px; }
+  .items a { padding: 7px 0; }
+  .items b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .items span { display: none; }
+  .contact { margin-top: 22px; gap: 12px; }
+  .count { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<header class="top">
+  <button class="logo" type="button" data-go="0">V Sir</button>
+  <div class="tools">
+    <button class="lang" id="lang" type="button"></button>
+    <button class="mode" id="mode" type="button" aria-label="Toggle dark mode">
+    <svg class="sun" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>
+    <svg class="moon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"/></svg>
+  </button>
+  </div>
+</header>
+<nav class="rail" id="rail"></nav>
+<div class="count" id="count"></div>
+<div class="cue" id="cue"></div>
+
+<section class="chap hero" data-b="0">
+  <p class="ln" style="--d:0" data-i="heroA"></p>
+  <p class="ln" style="--d:1" data-i="heroB"></p>
+</section>
+
+<section class="chap" data-b="1">
+  <div class="kick ln" style="--d:0" data-i="k1"></div>
+  <div class="ttl ln" style="--d:1" data-i="t1">TTC</div>
+  <div class="meta ln" style="--d:2" data-i="m1"></div>
+  <ul class="kws ln" style="--d:3">
+    <li data-i="kw1a"></li>
+    <li data-i="kw1b"></li>
+  </ul>
+</section>
+
+<section class="chap" data-b="2">
+  <div class="kick ln" style="--d:0" data-i="k2"></div>
+  <div class="ttl zh ln" style="--d:1" data-i="t2" data-zh></div>
+  <div class="meta ln" style="--d:2" data-i="m2"></div>
+  <ul class="kws switch ln" style="--d:3" id="zkw">
+    <li data-ch="2">Phone Use GUI Agent</li>
+    <li data-ch="3">ASR</li>
+  </ul>
+</section>
+
+<section class="chap" data-b="3">
+  <div class="kick ln" style="--d:0" data-i="k3"></div>
+  <div class="ttl zh ln" style="--d:1" data-i="t3" data-zh></div>
+  <a class="meta link ln" style="--d:2" href="https://scholar.google.com/citations?user=QZ43KEIAAAAJ" target="_blank" rel="noreferrer" data-i="m3"></a>
+  <div class="items ln" style="--d:3" id="paperList"></div>
+</section>
+
+<section class="chap" data-b="4">
+  <div class="kick ln" style="--d:0" data-i="k4"></div>
+  <div class="ttl zh ln" style="--d:1" data-i="t4" data-zh></div>
+  <a class="meta link ln" style="--d:2" href="https://guanzhengpm.github.io/" target="_blank" rel="noreferrer" id="blogLink">guanzhengpm.github.io ↗</a>
+  <div class="items ln" style="--d:3" id="noteList"></div>
+</section>
+
+<section class="chap" data-b="5">
+  <div class="kick ln" style="--d:0" data-i="k5"></div>
+  <div class="ttl zh ln" style="--d:1" data-i="t5" data-zh></div>
+  <div class="meta ln" style="--d:2">github.com/GuanZhengPM</div>
+  <div class="repos ln" style="--d:3" id="repoList"></div>
+</section>
+
+<section class="chap" data-b="6">
+  <div class="kick ln" style="--d:0" data-i="k6"></div>
+  <div class="ttl ln" style="--d:1">Say hi</div>
+  <div class="contact ln" style="--d:2">
+    <div><div class="k">EMAIL</div><button class="v" type="button" data-copy>wgz021228@email.swu.edu.cn</button></div>
+    <div><div class="k">GITHUB</div><a class="v" href="https://github.com/GuanZhengPM" target="_blank" rel="noreferrer">github.com/GuanZhengPM ↗</a></div>
+    <div><div class="k">NOTES</div><a class="v" href="https://guanzhengpm.github.io/" target="_blank" rel="noreferrer">guanzhengpm.github.io ↗</a></div>
+    <div><div class="k">SCHOLAR</div><a class="v" href="https://scholar.google.com/citations?user=QZ43KEIAAAAJ" target="_blank" rel="noreferrer">Google Scholar ↗</a></div>
+  </div>
+</section>
+
+<div class="jd" id="jd">
+  <div class="jd-k">JD</div>
+  <div class="jd-t" id="jdT"></div>
+  <ul class="jd-r" id="jdR"></ul>
+</div>
+
+<div class="toast" id="toast" data-i="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const EMAIL = 'wgz021228@email.swu.edu.cn';
+const Q = new URLSearchParams(location.search);
+
+let LANG = document.documentElement.lang === 'en' ? 'en' : 'zh';
+const L = (zh, en) => (LANG === 'en' ? en : zh);
+const TXT = {
+  heroA: ['AI 产品经理 · 北京', 'AI Product Manager · Beijing'],
+  heroB: ['前 TTC · 智谱 AI', 'Previously TTC Advisory · Z.AI'],
+  t1: ['TTC', 'TTC Advisory'],
+  k1: ['01 · 工作', '01 · WORK'], m1: ['产品 Leader · 2025 — 2026', 'Product Lead · 2025 — 2026'],
+  kw1a: ['AI For 求职招聘', 'AI for job search & hiring'], kw1b: ['猎头工作流提效', 'Faster headhunting workflows'],
+  k2: ['02 · 工作', '02 · WORK'], t2: ['智谱 AI', 'Z.AI'], m2: ['产品经理 · 2024 — 2025', 'Product Manager · 2024 — 2025'],
+  k3: ['03 · 研究', '03 · RESEARCH'], t3: ['论文', 'Papers'], m3: ['Google Scholar · 被引 3 ↗', 'Google Scholar · 3 citations ↗'],
+  k4: ['04 · 写作', '04 · WRITING'], t4: ['月度笔记', 'Monthly Notes'],
+  k5: ['05 · 开源', '05 · OPEN SOURCE'], t5: ['开源', 'Open Source'],
+  k6: ['06 · 联系', '06 · CONTACT'],
+  toast: ['邮箱已复制', 'Email copied']
+};
+
+const CHAPTERS = [
+  { label: ['V Sir', 'V Sir'], block: 0 },
+  { label: ['TTC', 'TTC'], block: 1 },
+  { label: ['智谱 · Phone Use', 'Z.AI · Phone Use'], block: 2 },
+  { label: ['智谱 · ASR', 'Z.AI · ASR'], block: 2 },
+  { label: ['论文', 'Papers'], block: 3 },
+  { label: ['笔记', 'Notes'], block: 4 },
+  { label: ['开源', 'Open Source'], block: 5 },
+  { label: ['联系', 'Contact'], block: 6 }
+];
+const SCHOLAR = 'https://scholar.google.com/citations?view_op=view_citation&user=QZ43KEIAAAAJ&citation_for_view=QZ43KEIAAAAJ:';
+const PAPERS = [
+  { short: 'Recruiting Agents', t: 'From Matching Models to Recruiting Agents: A Systematized Narrative Review of AI Recruitment Systems', au: 'Z Zhao, G Wei', y: 2026, c: 2, url: 'https://arxiv.org/abs/2609.04286' },
+  { short: 'KeyASRBench', t: 'KeyASRBench: Measuring Whole-Phrase Keyword Preservation in Real-World ASR', au: 'G Wei, Z Zhao', y: 2026, c: 1, url: 'https://arxiv.org/abs/2611.10852' },
+  { short: 'Vocabulary Refresh', t: 'How Often Should ASR Systems Refresh Their Vocabulary?', au: 'G Wei, Z Zhao', y: 2026, c: 0, url: SCHOLAR + '2osOgNQ5qMEC' }
+];
+const cites = c => (c ? L(` · 被引 ${c}`, ` · ${c} citation${c > 1 ? 's' : ''}`) : '');
+const BLOG = 'https://guanzhengpm.github.io/';
+const cleanTitle = t => t.replace(/^\d{4}M\d{1,2}(·加更|\s*Bonus Edition)?\s*(——|—)\s*/, '');
+const postUrl = id => `${BLOG}post.html?id=${encodeURIComponent(id)}${LANG === 'en' ? '&lang=en' : ''}`;
+let NOTES = [   // fallback; replaced by the live posts.json from the blog
+  { id: '2026-11', date: '2026-11-30', zh: '我对应用层创业既悲观又乐观', en: 'Why I Am Both Pessimistic and Optimistic About Application-Layer Startups', min: 11 },
+  { id: '2026-10', date: '2026-10-31', zh: '看见被平均掉的ASR错误', en: 'Seeing the ASR Errors Hidden by the Average', min: 12 },
+  { id: '2026-09', date: '2026-09-28', zh: '时间奖励迭代者，惩罚守旧者', en: 'Time Rewards Those Who Keep Iterating and Punishes Those Who Stay the Same', min: 10 },
+  { id: '2026-08-bonus', date: '2026-08-30', zh: '长上下文和推理能力，对人也很重要', en: 'Long Context and Reasoning Matter for Humans Too', min: 28 },
+  { id: '2026-08', date: '2026-08-09', zh: '保持主见，追求硬核', en: 'Think for Yourself, Pursue Substance', min: 26 }
+];
+const noteTitle = n => (LANG === 'en' ? n.en || n.zh : n.zh || n.en);
+const minutes = m => L(`${m} 分钟`, `${m} min`);
+/* same projects, same order as the GitHub profile README */
+const REPOS = [
+  ['agent-merge', '多 Agent 并行尝试与合并', 'Parallel attempts, tested merges'],
+  ['looongtime-agent', '长任务续跑与验收', 'Long tasks that resume and verify'],
+  ['agent-learning-gate', 'Agent 记什么、不记什么', 'What an agent should remember'],
+  ['Mewstellation', '喵星座 · 发现 GitHub 项目', 'Discover GitHub projects'],
+  ['paper-resume', '纸页简历 · 本地简历编辑器', 'Local resume editor with agents'],
+  ['interview-transcript-zh-pdf', '暹罗译本 · 访谈转中文 PDF', 'Talks into Chinese PDFs']
+];
+const repoDesc = r => L(r[1], r[2]);
+
+/* ================= canvas + particles ================= */
+const cv = $('#cv'), cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, mobile = false;
+const THEMES = { light: { ink: [28, 27, 25], acc: [180, 83, 31] }, dark: { ink: [236, 232, 223], acc: [226, 128, 76] } };
+let theme = document.documentElement.dataset.theme || 'light';
+const INK = THEMES[theme].ink.slice(), ACC = THEMES[theme].acc.slice();
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, a).toFixed(3)})`;
+const ink = a => rgba(INK, a), acc = a => rgba(ACC, a);
+function lerpTheme() {
+  const t = THEMES[theme];
+  for (let i = 0; i < 3; i++) { INK[i] += (t.ink[i] - INK[i]) * .12; ACC[i] += (t.acc[i] - ACC[i]) * .12; }
+}
+function setTheme(t) {
+  theme = t;
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('vsir-theme', t); } catch (e) {}
+}
+const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+let N = 0, P = [];
+const mouse = { x: -1e4, y: -1e4 };
+let hoverNode = -1;
+let hotKey = '';
+function syncList(id, i) {           // keep the left-hand list in step with the highlighted shape
+  const k = id + i; if (k === hotKey) return; hotKey = k;
+  $$(`#${id} a`).forEach((a, j) => a.classList.toggle('hot', j === i));
+}
+
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; mobile = W < 760;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const want = mobile ? 760 : 1100;
+  if (want !== N) {
+    N = want;
+    P = Array.from({ length: N }, () => ({
+      x: rand(0, W), y: rand(0, H), vx: 0, vy: 0,
+      tx: rand(0, W), ty: rand(0, H), a: 0, ta: .1, s: 1.2, ts: 1.2, h: 0, th: 0,
+      k: rand(.035, .06), hx: 0, hy: 0
+    }));
+  }
+}
+
+/* visual stage for shapes (text sits on the left / top) */
+function stage() {
+  return mobile
+    ? { x: W * .08, y: H * .47, w: W * .84, h: H * .4 }
+    : { x: W * .47, y: H * .16, w: W * .41, h: H * .68 };
+}
+const center = r => [r.x + r.w / 2, r.y + r.h / 2];
+
+/* sample a string into an even grid of points */
+function sampleText(str, font, x, y, maxPts) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
+  g.fillText(str, x, y);
+  const d = g.getImageData(0, 0, W, H).data;
+  let area = 0;
+  for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) if (d[(j * W + i) * 4 + 3] > 128) area += 4;
+  const step = Math.max(2.5, Math.sqrt(area / maxPts));
+  const pts = [];
+  for (let j = step / 2; j < H; j += step) for (let i = step / 2; i < W; i += step) {
+    if (d[((j | 0) * W + (i | 0)) * 4 + 3] > 128) pts.push([i, j]);
+  }
+  for (let i = pts.length - 1; i > 0; i--) { const k = (Math.random() * (i + 1)) | 0; [pts[i], pts[k]] = [pts[k], pts[i]]; }
+  return pts.slice(0, maxPts);
+}
+
+function dust(p, alpha = .05) {
+  p.tx = rand(0, W); p.ty = rand(0, H); p.ta = alpha; p.ts = rand(.8, 1.2); p.th = 0;
+}
+function place(p, x, y, a, s, h = 0) { p.tx = x; p.ty = y; p.ta = a; p.ts = s; p.th = h; }
+
+/* ================= shapes ================= */
+const S = {};
+
+/* 0 — "V Sir" wordmark */
+S[0] = {
+  build() {
+    const fs = mobile ? Math.min(W * .27, 150) : Math.min(W * .2, H * .34);
+    const pts = sampleText('V Sir', `600 ${fs}px Baskerville, "Iowan Old Style", "Times New Roman", serif`, W / 2, mobile ? H * .4 : H * .43, N);
+    P.forEach((p, i) => i < pts.length ? place(p, pts[i][0], pts[i][1], .85, mobile ? 1.5 : 1.8, 0) : dust(p, .05));
+  }
+};
+
+/* 1 — TTC: a JD filters the candidate pool requirement by requirement, then a shortlist */
+const JDS = [
+  { t: ['AI 产品经理', 'AI Product Manager'], reqs: [['北京', 'Beijing'], ['Agent 落地经验', 'Shipped AI agents'], ['3 年以上', '3+ years']],
+    who: [['林', 'Lin'], ['周', 'Zhou'], ['陈', 'Chen'], ['许', 'Xu']], sc: [.93, .89, .86, .81] },
+  { t: ['语音算法工程师', 'Speech Algorithm Engineer'], reqs: [['深圳', 'Shenzhen'], ['流式 ASR', 'Streaming ASR'], ['端侧部署', 'On-device deployment']],
+    who: [['黄', 'Huang'], ['吴', 'Wu'], ['何', 'He'], ['罗', 'Luo']], sc: [.94, .88, .85, .80] }
+];
+const pick = pair => (LANG === 'en' ? pair[1] : pair[0]);
+const T_REQ = [1000, 2300, 3600], T_SCAN = 800, T_PICK = 4900, T_CYCLE = 10000;
+S[1] = {
+  build() {
+    const r = mobile
+      ? { x: W * .08, y: H * .45, w: W * .84, h: H * .44 }
+      : { x: W * .43, y: H * .2, w: W * .45, h: H * .6 };
+    this.r = r;
+    const jdW = mobile ? 172 : 206;
+    const jdX = r.x, jdY = mobile ? r.y : r.y + r.h / 2 - 92;
+    const jd = $('#jd');
+    jd.style.left = jdX + 'px'; jd.style.top = jdY + 'px'; jd.style.width = jdW + 'px';
+    this.jdRight = jdX + jdW;
+    // pool in the middle, shortlist on the right (desktop) / under the JD (mobile)
+    this.pc = mobile ? [r.x + r.w * .7, r.y + r.h * .42] : [r.x + r.w * .52, r.y + r.h / 2];
+    this.pr = mobile ? [r.w * .26, r.h * .36] : [r.w * .17, r.h * .44];
+    this.slots = [0, 1, 2, 3].map(j => mobile
+      ? [r.x + 8, r.y + 240 + j * 30]
+      : [r.x + r.w - 150, r.y + r.h / 2 + (j - 1.5) * 44]);
+    this.pool = [];
+    P.forEach((p, i) => {
+      if (i < N * .7) {
+        const t = rand(0, Math.PI * 2), d = Math.sqrt(Math.random());
+        p.hx = this.pc[0] + Math.cos(t) * this.pr[0] * d; p.hy = this.pc[1] + Math.sin(t) * this.pr[1] * d;
+        place(p, p.hx, p.hy, .4, 1.35); this.pool.push(p);
+      } else dust(p, .035);
+    });
+    this.x0 = this.pc[0] - this.pr[0] - 6; this.x1 = this.pc[0] + this.pr[0] + 6;
+    this.c0 = null; this.ji = -1;
+  },
+  cycle(now) {
+    this.c0 = now; this.ji = (this.ji + 1) % JDS.length; this.picked = null;
+    const jd = JDS[this.ji];
+    $('#jdT').textContent = pick(jd.t);
+    $('#jdR').innerHTML = jd.reqs.map(q => `<li>${pick(q)}</li>`).join('');
+    if (mobile) {                      // shortlist sits right under the JD card, whatever its height
+      const card = $('#jd'), top = card.offsetTop + card.offsetHeight + 26;
+      this.slots = this.slots.map((s, j) => [s[0], top + j * 30]);
+    }
+    const odds = [.55, .5, .45];
+    for (const p of this.pool) { p.m = odds.map(o => Math.random() < o); p.dead = false; p.score = Math.random(); }
+  },
+  tick(now) {
+    if (this.c0 === null || now - this.c0 > T_CYCLE) this.cycle(now);
+    const e = now - this.c0, rows = $$('#jdR li');
+    this.scan = null;
+    T_REQ.forEach((s, k) => {
+      const li = rows[k]; if (!li) return;
+      if (e < s) { li.className = ''; return; }
+      const prog = Math.min(1, (e - s) / T_SCAN);
+      li.className = prog < 1 ? 'act' : 'ok';
+      const sx = this.x0 + (this.x1 - this.x0) * prog;
+      if (prog < 1) this.scan = { x: sx, k, y: li.getBoundingClientRect() };
+      for (const p of this.pool) if (!p.m[k] && p.hx < sx) p.dead = true;
+    });
+    if (e >= T_PICK && !this.picked) {
+      this.picked = this.pool.filter(p => !p.dead).sort((a, b) => b.score - a.score).slice(0, 4);
+      this.pickAt = now;
+    }
+    const [cx0, cy0] = this.pc;
+    for (const p of this.pool) {
+      const j = this.picked ? this.picked.indexOf(p) : -1;
+      if (j >= 0) { place(p, this.slots[j][0], this.slots[j][1], 1, 4, 1); continue; }
+      if (p.dead) place(p, p.hx + (p.hx - cx0) * .14, p.hy + (p.hy - cy0) * .14, .09, 1);
+      else place(p, p.hx, p.hy, this.picked ? .75 : .55, this.picked ? 1.6 : 1.4, this.picked ? .55 : 0);
+    }
+    this.alive = this.pool.reduce((n, p) => n + (p.dead ? 0 : 1), 0);
+  },
+  draw(now) {
+    const mono = '11px ui-monospace, "SF Mono", Menlo, monospace';
+    // scan line + a thread from the active requirement to it
+    if (this.scan) {
+      const { x, y } = this.scan, top = this.pc[1] - this.pr[1] - 10, bot = this.pc[1] + this.pr[1] + 10;
+      const g = cx.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, acc(0)); g.addColorStop(.5, acc(.75)); g.addColorStop(1, acc(0));
+      cx.strokeStyle = g; cx.lineWidth = 1.2;
+      cx.beginPath(); cx.moveTo(x, top); cx.lineTo(x, bot); cx.stroke();
+      if (!mobile) {
+        const ry = y.top + y.height / 2, rx = this.jdRight + 6;
+        cx.strokeStyle = acc(.35); cx.lineWidth = 1; cx.setLineDash([3, 4]);
+        cx.beginPath(); cx.moveTo(rx, ry); cx.bezierCurveTo(rx + 50, ry, x - 50, this.pc[1], x, this.pc[1]); cx.stroke();
+        cx.setLineDash([]);
+      }
+    }
+    // live candidate count under the pool
+    cx.font = mono; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillStyle = ink(.55);
+    cx.fillText(L(`${this.alive * 3} 位候选人`, `${this.alive * 3} candidates`), this.pc[0], this.pc[1] + this.pr[1] + (mobile ? 22 : 34));
+    cx.textAlign = 'left';
+    // shortlist
+    if (this.picked) {
+      const k = Math.min(1, (now - this.pickAt) / 800), jd = JDS[this.ji];
+      this.slots.forEach(([x, y], j) => {
+        cx.font = '13px -apple-system, "PingFang SC", sans-serif'; cx.fillStyle = ink(.9 * k);
+        cx.fillText(LANG === 'en' ? jd.who[j][1] : jd.who[j][0] + '某', x + 14, y);
+        const bx = x + (LANG === 'en' ? 62 : 52), bw = mobile ? 50 : 62;
+        cx.fillStyle = ink(.08); cx.fillRect(bx, y - 1, bw, 2);
+        cx.fillStyle = acc(.9); cx.fillRect(bx, y - 1, bw * jd.sc[j] * k, 2);
+        cx.font = mono; cx.fillStyle = ink(.75 * k); cx.fillText(jd.sc[j].toFixed(2), bx + bw + 10, y);
+      });
+    }
+  }
+};
+
+/* 2 — Phone Use: phone outline, agent tapping rows */
+S[2] = {
+  build() {
+    const r = stage(); const [mx, my] = center(r);
+    let pw = Math.min(r.w * (mobile ? .4 : .36), 210), ph = pw * 2.05;
+    if (ph > r.h * .98) { ph = r.h * .98; pw = ph / 2.05; }
+    const L = mx - pw / 2, T = my - ph / 2, rad = pw * .17;
+    this.g = { L, T, pw, ph };
+    const outline = [];
+    const seg = (x1, y1, x2, y2) => { const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / 5)); for (let i = 0; i < n; i++) outline.push([x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n]); };
+    const arc = (ox, oy, a0) => { const n = Math.round(rad * Math.PI / 2 / 5); for (let i = 0; i < n; i++) { const a = a0 + Math.PI / 2 * i / n; outline.push([ox + Math.cos(a) * rad, oy + Math.sin(a) * rad]); } };
+    seg(L + rad, T, L + pw - rad, T); arc(L + pw - rad, T + rad, -Math.PI / 2);
+    seg(L + pw, T + rad, L + pw, T + ph - rad); arc(L + pw - rad, T + ph - rad, 0);
+    seg(L + pw - rad, T + ph, L + rad, T + ph); arc(L + rad, T + ph - rad, Math.PI / 2);
+    seg(L, T + ph - rad, L, T + rad); arc(L + rad, T + rad, Math.PI);
+    const notch = []; for (let x = mx - pw * .14; x <= mx + pw * .14; x += 5) notch.push([x, T + 16]);
+    this.rows = [];
+    const rowY = [.17, .33, .45, .57, .69].map(f => T + ph * f);
+    const rows = rowY.map((y, ri) => {
+      const pts = []; const x0 = L + pw * .13, x1 = L + pw * (ri ? .62 : .87);
+      for (let x = x0; x <= x1; x += 6) pts.push([x, y]);
+      if (ri) for (let a = 0; a < 6.28; a += 1.05) pts.push([L + pw * .8 + Math.cos(a) * 5, y + Math.sin(a) * 5]);
+      return pts;
+    });
+    this.rowEnd = rowY.map((y, ri) => [L + pw * (ri ? .8 : .78), y]);
+    let i = 0;
+    const take = (pts, a, s) => { const idx = []; for (const q of pts) { if (i >= N) break; place(P[i], q[0], q[1], a, s); idx.push(P[i]); i++; } return idx; };
+    take(outline, .85, 1.55); take(notch, .85, 1.55);
+    rows.forEach(pts => this.rows.push(take(pts, .5, 1.3)));
+    for (; i < N; i++) dust(P[i], .045);
+    this.cur = [mx, T + ph * .9]; this.step = -1; this.at = 0;
+  },
+  tick(now) {
+    const step = Math.floor(now / 1150) % 5;
+    if (step !== this.step) { this.step = step; this.at = now; }
+    const [tx, ty] = this.rowEnd[step];
+    this.cur[0] += (tx - this.cur[0]) * .12; this.cur[1] += (ty - this.cur[1]) * .12;
+    const hit = now - this.at > 420;
+    this.rows.forEach((row, ri) => row.forEach(p => { p.th = ri === step && hit ? .95 : 0; p.ta = ri === step && hit ? .95 : .5; }));
+  },
+  draw(now) {
+    const [x, y] = this.cur, age = now - this.at - 420;
+    cx.fillStyle = acc(.14); cx.strokeStyle = acc(.9); cx.lineWidth = 1.6;
+    cx.beginPath(); cx.arc(x, y, 11, 0, 6.283); cx.fill(); cx.stroke();
+    if (age > 0 && age < 600) {
+      cx.strokeStyle = acc((1 - age / 600) * .7); cx.lineWidth = 1.2;
+      cx.beginPath(); cx.arc(x, y, 11 + age / 600 * 18, 0, 6.283); cx.stroke();
+    }
+  }
+};
+
+/* 3 — ASR: waveform + streaming caption */
+S[3] = {
+  build() {
+    const r = stage(); const [mx, my] = center(r);
+    this.C = mobile ? 34 : 50;
+    const ww = Math.min(r.w * .96, 560);
+    this.x0 = mx - ww / 2; this.gap = ww / (this.C - 1); this.cy = my - (mobile ? 10 : 24); this.hmax = r.h * (mobile ? .5 : .46);
+    let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    this.env = Array.from({ length: this.C }, (_, j) => { const gapCol = j % 13 === 12 || j % 13 === 0; return gapCol ? .06 : .25 + rnd() * .75; });
+    this.m = Math.floor(N * .9 / this.C);
+    this.cols = Array.from({ length: this.C }, () => []);
+    P.forEach((p, i) => { const c = Math.floor(i / this.m); if (c < this.C) this.cols[c].push(p); else dust(p, .04); });
+    this.lines = L(['这个 feature 下周能 ship 吗？', '可以，先灰度百分之十。', '中英混着说也能识别。'],
+      ['Can we ship this next week?', 'Yes, roll it out to ten percent first.', 'Mixed Chinese and English works too.']);
+    this.spd = .014;
+    this.r = r;
+  },
+  tick(now) {
+    const pc = (now * this.spd) % (this.C + 18);
+    this.pc = pc;
+    this.cols.forEach((col, j) => {
+      const h = Math.max(4, this.env[j] * this.hmax * (.62 + .38 * Math.sin(now * .0052 + j * .85)));
+      const x = this.x0 + j * this.gap;
+      const played = j < pc - .5, now_ = Math.abs(j - pc) < .6;
+      col.forEach((p, k) => {
+        p.tx = x; p.ty = this.cy + (k / (col.length - 1) - .5) * h;
+        p.ts = 1.6; p.ta = now_ ? 1 : played ? .8 : .24; p.th = now_ ? 1 : 0;
+      });
+    });
+  },
+  draw(now) {
+    const cycle = Math.floor(now * this.spd / (this.C + 18)) % this.lines.length;
+    const txt = [...this.lines[cycle]];
+    // streaming ASR: text keeps pace with the audio and finishes at ~55% of the clip
+    const prog = Math.min(1, this.pc / (this.C * .55));
+    const n = Math.ceil(txt.length * prog), keep = prog >= 1 ? n : Math.max(0, n - 1);
+    cx.font = `${mobile ? 15 : 17}px -apple-system, "PingFang SC", sans-serif`; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+    const full = cx.measureText(txt.join('')).width;
+    let x = this.x0 + (this.gap * (this.C - 1) - full) / 2; const y = this.cy + this.hmax * .5 + (mobile ? 40 : 56);
+    txt.forEach((ch, i) => {
+      if (i >= n) return;
+      cx.fillStyle = i < keep ? ink(.9) : ink(.3);
+      cx.fillText(ch, x, y); x += cx.measureText(ch).width;
+    });
+    if (prog < 1) { cx.fillStyle = acc(.9); cx.fillRect(x + 2, y - 9, 1.5, 18); }
+  }
+};
+
+/* 4 — papers: three sheets of dots, the highlighted one lifts */
+S[4] = {
+  build() {
+    const r = stage(); const [mx, my] = center(r);
+    const gap = mobile ? 14 : 28;
+    let w = Math.min((r.w - gap * 2) / 3, 150), h = w * 1.38;
+    if (h > r.h * .78) { h = r.h * .78; w = h / 1.38; }
+    const x0 = mx - (w * 3 + gap * 2) / 2, y0 = my - h / 2 - (mobile ? 10 : 16);
+    this.sheets = [0, 1, 2].map(i => ({ x: x0 + i * (w + gap), y: y0, w, h }));
+    this.groups = [[], [], []]; this.hover = -1;
+    let k = 0;
+    const add = (i, ox, oy, role) => { if (k >= N) return; const p = P[k++]; p.ox = ox; p.oy = oy; p.role = role; this.groups[i].push(p); };
+    this.sheets.forEach((s, i) => {
+      const line = (x1, y1, x2, y2, step, role) => { const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / step)); for (let j = 0; j < n; j++) add(i, x1 + (x2 - x1) * j / n, y1 + (y2 - y1) * j / n, role); };
+      line(0, 0, w, 0, 5.5, 'o'); line(w, 0, w, h, 5.5, 'o'); line(w, h, 0, h, 5.5, 'o'); line(0, h, 0, 0, 5.5, 'o');
+      line(w * .14, h * .13, w * .86, h * .13, 4.2, 't'); line(w * .14, h * .13 + 6, w * (.62 + i * .08), h * .13 + 6, 4.2, 't');
+      for (let j = 0; j < 7; j++) line(w * .14, h * (.32 + j * .085), w * (j % 3 === 2 ? .6 : .86), h * (.32 + j * .085), 6, 'l');
+    });
+    for (; k < N; k++) dust(P[k], .035);
+  },
+  tick(now) {
+    const act = this.hover >= 0 ? this.hover : Math.floor(now / 2600) % 3;
+    this.act = act;
+    this.sheets.forEach((s, i) => {
+      const on = i === act, lift = on ? -14 : 0;
+      this.groups[i].forEach(p => place(p, s.x + p.ox, s.y + p.oy + lift,
+        on ? (p.role === 'l' ? .6 : .95) : (p.role === 'l' ? .25 : .5),
+        p.role === 't' ? 1.7 : 1.35, on && p.role !== 'l' ? .95 : 0));
+    });
+    syncList('paperList', act);
+  },
+  draw() {
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    this.sheets.forEach((s, i) => {
+      const on = i === this.act, cxs = s.x + s.w / 2, y = s.y + s.h + (mobile ? 22 : 30);
+      cx.font = `${on ? 500 : 400} ${mobile ? 11 : 12}px ui-monospace, "SF Mono", Menlo, monospace`;
+      cx.fillStyle = on ? acc(1) : ink(.62);
+      cx.fillText(PAPERS[i].short, cxs, y);
+      cx.font = `${mobile ? 10.5 : 11}px ui-monospace, "SF Mono", Menlo, monospace`; cx.fillStyle = ink(.42);
+      cx.fillText(`${PAPERS[i].y}${cites(PAPERS[i].c)}`, cxs, y + 18);
+    });
+    cx.textAlign = 'left';
+  },
+  hit(x, y) { return this.sheets ? this.sheets.findIndex(s => x > s.x - 8 && x < s.x + s.w + 8 && y > s.y - 24 && y < s.y + s.h + 50) : -1; },
+  url(i) { return PAPERS[i].url; }
+};
+
+/* 5 — notes: a timeline of monthly posts, ring size = reading time */
+S[5] = {
+  build() {
+    const r = stage(); const [, my] = center(r);
+    const posts = NOTES.slice().sort((a, b) => a.date.localeCompare(b.date));
+    const t = d => new Date(d + 'T00:00:00').getTime();
+    const first = new Date(posts[0].date.slice(0, 7) + '-01T00:00:00'), last = new Date(posts.at(-1).date);
+    const end = new Date(last.getFullYear(), last.getMonth() + 1, 1);
+    const ax0 = r.x + r.w * .04, ax1 = r.x + r.w * .96, ay = my + (mobile ? 40 : 60);
+    const X = ms => ax0 + (ms - first.getTime()) / (end.getTime() - first.getTime()) * (ax1 - ax0);
+    this.ay = ay; this.hover = -1;
+    this.months = [];
+    for (let d = new Date(first); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) this.months.push([X(d.getTime()), d.getMonth() + 1]);
+    this.nodes = posts.map((p, i) => {
+      const R = (mobile ? 6 : 8) + p.min * (mobile ? .45 : .6);
+      const lift = (mobile ? 34 : 46) + (i % 2) * (mobile ? 26 : 38);
+      return { ...p, x: X(t(p.date)), y: ay - lift - R, R, ring: [] };
+    });
+    let k = 0;
+    const put = (x, y, a, s) => { if (k < N) place(P[k++], x, y, a, s); };
+    for (let x = ax0; x <= ax1; x += 5) put(x, ay, .45, 1.15);
+    this.months.forEach(([x]) => { for (let j = 1; j <= 2; j++) put(x, ay + j * 5, .5, 1.15); });
+    this.nodes.forEach(n => {
+      for (let y = ay - 5; y > n.y + n.R + 3; y -= 6) put(n.x, y, .3, 1.05);
+      const cnt = Math.round(n.R * 6.283 / 4.4);
+      for (let j = 0; j < cnt && k < N; j++) { P[k].ring = j / cnt; n.ring.push(P[k]); k++; }
+    });
+    for (; k < N; k++) dust(P[k], .035);
+  },
+  tick(now) {
+    const latest = this.nodes.length - 1;
+    const act = this.hover >= 0 ? this.hover : latest - (Math.floor(now / 3000) % this.nodes.length);
+    this.act = act;
+    this.nodes.forEach((n, i) => {
+      const on = i === act, R = n.R + (on ? 4 : 0);
+      n.ring.forEach(p => { const a = p.ring * 6.283 + now * .0003; place(p, n.x + Math.cos(a) * R, n.y + Math.sin(a) * R, on ? 1 : .75, on ? 1.8 : 1.35, on ? 1 : 0); });
+    });
+    syncList('noteList', latest - act);
+  },
+  draw() {
+    cx.textBaseline = 'middle'; cx.textAlign = 'center';
+    cx.font = `${mobile ? 10.5 : 11}px ui-monospace, "SF Mono", Menlo, monospace`; cx.fillStyle = ink(.45);
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    this.months.forEach(([x, m], i) => { if (i < this.months.length - 1) cx.fillText(L(`${m}月`, MON[m - 1]), x + (this.months[i + 1][0] - x) / 2, this.ay + 22); });
+    this.nodes.forEach((n, i) => {
+      cx.beginPath(); cx.arc(n.x, n.y, 2.2, 0, 6.283); cx.fillStyle = i === this.act ? acc(1) : ink(.7); cx.fill();
+    });
+    const n = this.nodes[this.act];
+    if (n) {
+      const r = stage(), y = Math.min(...this.nodes.map(m => m.y - m.R)) - (mobile ? 48 : 44), title = noteTitle(n);
+      cx.font = `500 ${mobile ? 14 : 16}px -apple-system, "PingFang SC", sans-serif`;
+      const tw = cx.measureText(title).width, x = Math.max(r.x + tw / 2, Math.min(r.x + r.w - tw / 2, n.x));
+      cx.fillStyle = ink(.92); cx.fillText(title, x, y);
+      cx.font = `${mobile ? 10.5 : 11}px ui-monospace, "SF Mono", Menlo, monospace`; cx.fillStyle = acc(.9);
+      cx.fillText(`${n.date.replace(/-/g, '.')} · ${minutes(n.min)}`, x, y + 22);
+    }
+    cx.textAlign = 'left';
+  },
+  hit(x, y) { return this.nodes ? this.nodes.findIndex(n => Math.hypot(n.x - x, n.y - y) < n.R + 12) : -1; },
+  url(i) { return postUrl(this.nodes[i].id); }
+};
+
+/* 6 — open source constellation */
+S[6] = {
+  build() {
+    const r = stage();
+    const rel = mobile
+      ? [[.15, .2], [.58, .1], [.9, .32], [.72, .75], [.3, .9], [.1, .58]]
+      : [[.16, .22], [.56, .1], [.9, .34], [.74, .76], [.34, .9], [.1, .6]];
+    this.nodes = rel.map(([a, b]) => [r.x + r.w * a, r.y + r.h * b]);
+    this.edges = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [0, 3], [1, 4]];
+    this.rings = this.nodes.map(() => []);
+    let i = 0;
+    for (let n = 0; n < 6; n++) for (let k = 0; k < 34 && i < N; k++, i++) { P[i].ring = k; this.rings[n].push(P[i]); }
+    this.edgeP = [];
+    for (const [a, b] of this.edges) {
+      const [x1, y1] = this.nodes[a], [x2, y2] = this.nodes[b];
+      const len = Math.hypot(x2 - x1, y2 - y1), cnt = Math.floor((len - 50) / 10);
+      for (let k = 1; k <= cnt && i < N; k++, i++) {
+        const t = (25 + k * 10) / len; place(P[i], x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, .22, 1.05); this.edgeP.push(P[i]);
+      }
+    }
+    for (; i < N; i++) dust(P[i], .04);
+  },
+  tick(now) {
+    this.rings.forEach((ring, n) => {
+      const hot = n === this.hover, rad = hot ? 25 : 16, [x, y] = this.nodes[n];
+      ring.forEach(p => {
+        const a = p.ring / ring.length * 6.283 + now * .00035 * (n % 2 ? 1 : -1);
+        place(p, x + Math.cos(a) * rad, y + Math.sin(a) * rad, hot ? 1 : .8, hot ? 1.9 : 1.45, hot ? 1 : 0);
+      });
+    });
+  },
+  draw() {
+    cx.textBaseline = 'middle';
+    this.nodes.forEach(([x, y], n) => {
+      const hot = n === this.hover, right = x > W * (mobile ? .55 : .8);
+      cx.textAlign = right ? 'right' : 'left';
+      const ox = right ? -34 : 34;
+      cx.font = `${hot ? 500 : 400} 12px ui-monospace, "SF Mono", Menlo, monospace`;
+      cx.fillStyle = hot ? acc(1) : ink(.62);
+      cx.fillText(REPOS[n][0], x + ox, y - (hot ? 8 : 0));
+      if (hot) { cx.font = '12px -apple-system, "PingFang SC", sans-serif'; cx.fillStyle = ink(.55); cx.fillText(repoDesc(REPOS[n]) + '  ↗', x + ox, y + 10); }
+      cx.beginPath(); cx.arc(x, y, 2.4, 0, 6.283); cx.fillStyle = hot ? acc(1) : ink(.8); cx.fill();
+    });
+    cx.textAlign = 'left';
+  },
+  hit(x, y) { return this.nodes ? this.nodes.findIndex(([a, b]) => Math.hypot(a - x, b - y) < 36) : -1; },
+  url(n) { return 'https://github.com/GuanZhengPM/' + REPOS[n][0]; }
+};
+
+/* 7 — big "V" */
+S[7] = {
+  build() {
+    const r = stage(); const [mx, my] = center(r);
+    const fs = mobile ? r.h * 1.05 : Math.min(r.h * 1.15, r.w * 1.05);
+    const pts = sampleText('V', `400 ${fs}px Baskerville, "Iowan Old Style", "Times New Roman", serif`, mx, my + fs * .05, N);
+    P.forEach((p, i) => i < pts.length ? place(p, pts[i][0], pts[i][1], .8, mobile ? 1.4 : 1.6, Math.random() < .03 ? .95 : 0) : dust(p, .04));
+  }
+};
+
+/* ================= render loop ================= */
+let cur = -1, lastT = 0, tOff = 0;
+function physics(now) {
+  const sh = S[cur];
+  if (sh && sh.tick) sh.tick(now);
+  const R = mobile ? 70 : 100;
+  for (const p of P) {
+    p.vx += (p.tx - p.x) * p.k; p.vy += (p.ty - p.y) * p.k;
+    const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+    if (d < R && d > .01) { const f = Math.pow(1 - d / R, 2) * 2.4; p.vx += dx / d * f; p.vy += dy / d * f; }
+    p.vx *= .82; p.vy *= .82; p.x += p.vx; p.y += p.vy;
+    p.a += (p.ta - p.a) * .08; p.s += (p.ts - p.s) * .1; p.h += (p.th - p.h) * .12;
+  }
+}
+function frame() {
+  const now = performance.now() + tOff;
+  const steps = lastT ? Math.max(1, Math.min(4, Math.round((now - lastT) / 16.7))) : 1;
+  lastT = now;
+  for (let i = 0; i < steps; i++) physics(now);
+  lerpTheme();
+  cx.clearRect(0, 0, W, H);
+  const sh = S[cur];
+  for (const p of P) {
+    if (p.a < .01) continue;
+    const c = p.h > .02 ? INK.map((v, i) => (v + (ACC[i] - v) * p.h) | 0) : INK;
+    cx.fillStyle = rgba(c, p.a);
+    cx.beginPath(); cx.arc(p.x, p.y, p.s, 0, 6.2832); cx.fill();
+  }
+  if (sh && sh.draw) sh.draw(now);
+  requestAnimationFrame(frame);
+}
+
+/* ================= navigation ================= */
+const blocks = $$('.chap');
+let lockUntil = 0;
+function go(n, force) {
+  n = Math.max(0, Math.min(CHAPTERS.length - 1, n));
+  if (n === cur && !force) return;
+  const prevBlock = cur >= 0 ? CHAPTERS[cur].block : -1, nextBlock = CHAPTERS[n].block;
+  cur = n;
+  if (S[n]) S[n].hover = -1;
+  hotKey = '';
+  S[n].build();
+  if (prevBlock !== nextBlock) {
+    blocks.forEach(b => b.classList.remove('on'));
+    setTimeout(() => { if (CHAPTERS[cur].block === nextBlock) blocks[nextBlock].classList.add('on'); }, prevBlock < 0 ? 50 : 260);
+  }
+  $$('#zkw li').forEach(li => li.classList.toggle('cur', Number(li.dataset.ch) === n));
+  $$('#rail button').forEach((b, i) => b.classList.toggle('on', i === n));
+  $('#count').innerHTML = `<b>${String(n + 1).padStart(2, '0')}</b> / ${String(CHAPTERS.length).padStart(2, '0')}`;
+  $('#cue').classList.toggle('gone', n !== 0);
+  $('#jd').classList.toggle('on', n === 1);
+  cv.style.cursor = 'default';
+}
+
+function listHover(id, ch, map = i => i) {
+  $$(`#${id} a`).forEach((a, i) => {
+    a.addEventListener('pointerenter', () => { S[ch].hover = map(i); });
+    a.addEventListener('pointerleave', () => { S[ch].hover = -1; });
+  });
+}
+function renderRail() {
+  $('#rail').innerHTML = CHAPTERS.map((c, i) => `<button type="button" data-go="${i}" class="${i === cur ? 'on' : ''}"><span class="lb">${pick(c.label)}</span><span class="tk"></span></button>`).join('');
+}
+function renderRepos() {
+  $('#repoList').innerHTML = REPOS.map((r, i) => `<a href="https://github.com/GuanZhengPM/${r[0]}" target="_blank" rel="noreferrer" data-node="${i}">${r[0]}<span>${repoDesc(r)}</span></a>`).join('');
+  listHover('repoList', 6);
+}
+function renderPapers() {
+  $('#paperList').innerHTML = PAPERS.map(p => `<a href="${p.url}" target="_blank" rel="noreferrer"><b>${p.t}</b><span>${p.au} · ${p.y}${cites(p.c)}</span></a>`).join('');
+  listHover('paperList', 4);
+}
+function renderNotes() {
+  const list = NOTES.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  $('#noteList').innerHTML = list.map(p => `<a href="${postUrl(p.id)}" target="_blank" rel="noreferrer"><b>${noteTitle(p)}</b><span>${p.date.slice(0, 7).replace('-', '.')} · ${minutes(p.min)}</span></a>`).join('');
+  $('#blogLink').href = BLOG + (LANG === 'en' ? 'index.html?lang=en' : '');
+  listHover('noteList', 5, i => NOTES.length - 1 - i);
+  hotKey = '';
+}
+function applyLang() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  $$('[data-i]').forEach(el => { const v = TXT[el.dataset.i]; if (v) el.textContent = pick(v); });
+  $('#lang').textContent = LANG === 'en' ? '中' : 'EN';
+  $('#lang').setAttribute('aria-label', LANG === 'en' ? '切换到中文' : 'Switch to English');
+  renderRail(); renderRepos(); renderPapers(); renderNotes();
+}
+function setLang(l) {
+  LANG = l;
+  try { localStorage.setItem('vsir-lang', l); } catch (e) {}
+  applyLang();
+  if (cur >= 0) S[cur].build();          // canvas labels (JD card, ASR caption, timeline) follow the language
+}
+$('#lang').addEventListener('click', () => setLang(LANG === 'en' ? 'zh' : 'en'));
+applyLang();
+fetch(BLOG + 'posts.json', { cache: 'no-store' }).then(r => r.json()).then(list => {
+  const next = list.map(x => {
+    const z = x.languages.zh || {}, e = x.languages.en || {};
+    return { id: x.id, date: x.date, zh: z.title ? cleanTitle(z.title) : '', en: e.title ? cleanTitle(e.title) : '', min: z.minutes || e.minutes || 0 };
+  }).filter(p => p.date && (p.zh || p.en)).sort((a, b) => b.date.localeCompare(a.date));
+  if (!next.length) return;
+  NOTES = next; renderNotes();
+  if (cur === 5) S[5].build();
+}).catch(() => {});
+
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { go(Number(g.dataset.go)); return; }
+  if (e.target.closest('[data-copy]')) {
+    if (navigator.clipboard) navigator.clipboard.writeText(EMAIL).catch(() => {});
+    $('#toast').classList.add('on'); clearTimeout(window.__t); window.__t = setTimeout(() => $('#toast').classList.remove('on'), 1600);
+  }
+});
+
+/* wheel: one chapter per gesture */
+$('#mode').addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  let saved = null; try { saved = localStorage.getItem('vsir-theme'); } catch (err) {}
+  if (!saved) { theme = e.matches ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; }
+});
+let wheelAcc = 0, lastWheel = 0, needGap = false;
+addEventListener('wheel', e => {
+  e.preventDefault();
+  const now = performance.now(), gap = now - lastWheel;
+  lastWheel = now;
+  if (gap > 260) { wheelAcc = 0; needGap = false; }
+  if (needGap || now < lockUntil) return;
+  wheelAcc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  if (Math.abs(wheelAcc) > 28) { go(cur + Math.sign(wheelAcc)); wheelAcc = 0; needGap = true; lockUntil = now + 700; }
+}, { passive: false });
+
+addEventListener('keydown', e => {
+  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(CHAPTERS.length - 1);
+});
+
+let ty0 = null;
+addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchend', e => {
+  if (ty0 == null) return;
+  const dy = ty0 - e.changedTouches[0].clientY; ty0 = null;
+  if (Math.abs(dy) > 50) go(cur + Math.sign(dy));
+}, { passive: true });
+
+/* pointer: repel, hover, click burst */
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  const sh = S[cur];
+  if (sh && sh.hit && !e.target.closest('#repoList, .items')) {
+    sh.hover = sh.hit(e.clientX, e.clientY);
+    cv.style.cursor = sh.hover >= 0 ? 'pointer' : 'default';
+  }
+});
+document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1e4; });
+cv.addEventListener('pointerdown', e => {
+  const sh = S[cur];
+  if (sh && sh.hit) { const n = sh.hit(e.clientX, e.clientY); if (n >= 0) { window.open(sh.url(n), '_blank', 'noopener'); return; } }
+  for (const p of P) {
+    const dx = p.x - e.clientX, dy = p.y - e.clientY, d = Math.hypot(dx, dy);
+    if (d < 240 && d > .01) { const f = (1 - d / 240) * 14; p.vx += dx / d * f; p.vy += dy / d * f; }
+  }
+});
+
+addEventListener('resize', () => { resize(); go(cur, true); if (Q.has('settle')) settle(); });
+
+/* ================= start ================= */
+function settle() {                    // QA: jump straight to the settled state for screenshots
+  document.documentElement.classList.add('qa');
+  blocks[CHAPTERS[cur].block].classList.add('on');
+  const t = Number(Q.get('t')) || 6000, n = Number(Q.get('n')) || 260;
+  for (let i = 0; i < n; i++) physics(t + i * 16.7);
+  tOff = t + n * 16.7 - performance.now();
+}
+resize();
+go(Number(Q.get('ch')) || 0, true);
+if (Q.has('settle')) settle();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
